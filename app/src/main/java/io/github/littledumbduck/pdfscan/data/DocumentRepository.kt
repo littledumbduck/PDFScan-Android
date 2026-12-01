@@ -8,6 +8,7 @@ import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import io.github.littledumbduck.pdfscan.util.ImageUtils
 import io.github.littledumbduck.pdfscan.util.PageFilter
+import io.github.littledumbduck.pdfscan.util.PageStraightener
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -62,10 +63,14 @@ class DocumentRepository(private val context: Context) {
 
     // ------------------------------------------------------------------ creación / importación
 
-    suspend fun createFromUris(uris: List<Uri>, name: String? = null): ScanDocument = withContext(Dispatchers.IO) {
+    suspend fun createFromUris(
+        uris: List<Uri>,
+        name: String? = null,
+        straighten: Boolean = false,
+    ): ScanDocument = withContext(Dispatchers.IO) {
         mutex.withLock {
             val id = newId()
-            val pages = uris.map { importImage(id, it) }
+            val pages = uris.map { importImage(id, it, straighten) }
             val now = System.currentTimeMillis()
             val doc = ScanDocument(id, name ?: defaultName(), now, now, pages)
             save(doc)
@@ -107,8 +112,8 @@ class DocumentRepository(private val context: Context) {
         }
     }
 
-    suspend fun addPages(id: String, uris: List<Uri>): ScanDocument = edit(id) { doc ->
-        doc.copy(pages = doc.pages + uris.map { importImage(id, it) })
+    suspend fun addPages(id: String, uris: List<Uri>, straighten: Boolean = false): ScanDocument = edit(id) { doc ->
+        doc.copy(pages = doc.pages + uris.map { importImage(id, it, straighten) })
     }
 
     // ------------------------------------------------------------------ edición de páginas
@@ -131,8 +136,8 @@ class DocumentRepository(private val context: Context) {
             if (p.file != file) return@map p
             val f = pageFile(id, p.file)
             ImageUtils.saveJpeg(ImageUtils.rotate(ImageUtils.decodeFile(f, Int.MAX_VALUE), degrees), f)
-            // El original (si existe) también se rota para que "restaurar" conserve la orientación.
-            p.original?.let { o ->
+            // Las copias para deshacer también se rotan para que al restaurarlas se conserve la orientación.
+            listOfNotNull(p.original, p.unstraightened).forEach { o ->
                 val of = pageFile(id, o)
                 ImageUtils.saveJpeg(ImageUtils.rotate(ImageUtils.decodeFile(of, Int.MAX_VALUE), degrees), of)
             }
@@ -162,6 +167,18 @@ class DocumentRepository(private val context: Context) {
             orig.copyTo(pageFile(id, p.file), overwrite = true)
             orig.delete()
             p.copy(original = null)
+        })
+    }
+
+    /** Vuelve a la foto tal como salió del escáner (también quita el filtro, si lo hay). */
+    suspend fun undoStraighten(id: String, file: String): ScanDocument = edit(id) { doc ->
+        doc.copy(pages = doc.pages.map { p ->
+            if (p.file != file || p.unstraightened == null) return@map p
+            val raw = pageFile(id, p.unstraightened)
+            raw.copyTo(pageFile(id, p.file), overwrite = true)
+            raw.delete()
+            p.original?.let { pageFile(id, it).delete() }
+            p.copy(ocr = null, original = null, unstraightened = null) // las cajas de OCR ya no son válidas
         })
     }
 
@@ -237,24 +254,33 @@ class DocumentRepository(private val context: Context) {
         _documents.value = (_documents.value.filterNot { it.id == doc.id } + doc).sortedByDescending { it.updatedAt }
     }
 
-    private fun importImage(docId: String, uri: Uri): Page {
+    private fun importImage(docId: String, uri: Uri, straighten: Boolean): Page {
         val bmp = ImageUtils.decodeUri(context, uri, ImageUtils.STORE_MAX_PX)
         val name = newPageName()
-        ImageUtils.saveJpeg(bmp, pageFile(docId, name))
+        // Si el enderezado falla (p. ej. por falta de memoria) se guarda la foto sin tocar: nunca se pierde el escaneo.
+        val straight = if (straighten) runCatching { PageStraightener.straighten(bmp) }.getOrNull() else null
+        if (straight == null) {
+            ImageUtils.saveJpeg(bmp, pageFile(docId, name))
+            bmp.recycle()
+            return Page(name)
+        }
+        val rawName = newPageName()
+        ImageUtils.saveJpeg(bmp, pageFile(docId, rawName))
         bmp.recycle()
-        return Page(name)
+        ImageUtils.saveJpeg(straight, pageFile(docId, name))
+        straight.recycle()
+        return Page(name, unstraightened = rawName)
     }
 
     private fun copyPage(fromId: String, toId: String, page: Page): Page {
         val name = newPageName()
         pageFile(fromId, page.file).copyTo(pageFile(toId, name))
-        val original = page.original?.let { o -> newPageName().also { pageFile(fromId, o).copyTo(pageFile(toId, it)) } }
-        return Page(name, page.ocr, original)
+        fun copy(file: String?) = file?.let { f -> newPageName().also { pageFile(fromId, f).copyTo(pageFile(toId, it)) } }
+        return Page(name, page.ocr, copy(page.original), copy(page.unstraightened))
     }
 
     private fun deletePageFiles(docId: String, page: Page) {
-        pageFile(docId, page.file).delete()
-        page.original?.let { pageFile(docId, it).delete() }
+        listOfNotNull(page.file, page.original, page.unstraightened).forEach { pageFile(docId, it).delete() }
     }
 
     private fun newId() = UUID.randomUUID().toString()

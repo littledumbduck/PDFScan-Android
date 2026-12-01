@@ -21,6 +21,8 @@ enum class Quality(val label: String, val maxPx: Int, val jpeg: Int) {
 data class AppSettings(
     val pageSize: PageSize = PageSize.A4,
     val quality: Quality = Quality.MEDIUM,
+    /** Enderezar automáticamente las páginas al escanear. */
+    val autoStraighten: Boolean = true,
     /** Ejecutar OCR automáticamente tras escanear. */
     val autoOcr: Boolean = true,
     /** Incluir la capa de texto invisible en el PDF (PDF buscable / seleccionable). */
@@ -40,6 +42,7 @@ class SettingsStore(context: Context) {
         return AppSettings(
             pageSize = enumOr(prefs.getString("pageSize", null), d.pageSize),
             quality = enumOr(prefs.getString("quality", null), d.quality),
+            autoStraighten = prefs.getBoolean("autoStraighten", d.autoStraighten),
             autoOcr = prefs.getBoolean("autoOcr", d.autoOcr),
             searchablePdf = prefs.getBoolean("searchablePdf", d.searchablePdf),
             margins = prefs.getBoolean("margins", d.margins),
@@ -51,6 +54,7 @@ class SettingsStore(context: Context) {
         prefs.edit()
             .putString("pageSize", s.pageSize.name)
             .putString("quality", s.quality.name)
+            .putBoolean("autoStraighten", s.autoStraighten)
             .putBoolean("autoOcr", s.autoOcr)
             .putBoolean("searchablePdf", s.searchablePdf)
             .putBoolean("margins", s.margins)

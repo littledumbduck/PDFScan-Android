@@ -43,6 +43,14 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
+            Section("Escáner")
+            SwitchRow(
+                title = "Enderezar automáticamente",
+                subtitle = "Corrige la inclinación y la perspectiva al escanear. Se puede deshacer en cada página",
+                checked = s.autoStraighten,
+            ) { v -> vm.updateSettings { it.copy(autoStraighten = v) } }
+
+            HorizontalDivider()
             Section("Tamaño de página del PDF")
             PageSize.entries.forEach { size ->
                 RadioRow(size.label, s.pageSize == size) { vm.updateSettings { it.copy(pageSize = size) } }

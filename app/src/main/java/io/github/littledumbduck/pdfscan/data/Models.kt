@@ -25,11 +25,13 @@ data class OcrResult(
  * Página de un documento.
  * @param file nombre del JPG dentro de la carpeta `pages/` del documento.
  * @param original nombre del JPG original sin filtros (si se ha aplicado alguno).
+ * @param unstraightened nombre del JPG tal como salió del escáner (si se enderezó automáticamente).
  */
 data class Page(
     val file: String,
     val ocr: OcrResult? = null,
     val original: String? = null,
+    val unstraightened: String? = null,
 )
 
 data class ScanDocument(
@@ -61,6 +63,7 @@ fun ScanDocument.toJson(): JSONObject = JSONObject().apply {
 private fun Page.toJson(): JSONObject = JSONObject().apply {
     put("file", file)
     original?.let { put("original", it) }
+    unstraightened?.let { put("unstraightened", it) }
     ocr?.let { o ->
         put("ocr", JSONObject().apply {
             put("width", o.width)
@@ -96,6 +99,7 @@ fun scanDocumentFromJson(json: JSONObject): ScanDocument {
             file = p.getString("file"),
             ocr = ocr,
             original = if (p.has("original")) p.getString("original") else null,
+            unstraightened = if (p.has("unstraightened")) p.getString("unstraightened") else null,
         )
     }
     return ScanDocument(

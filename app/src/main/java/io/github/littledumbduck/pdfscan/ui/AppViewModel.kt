@@ -110,9 +110,10 @@ class AppViewModel(app: Application, private val saved: SavedStateHandle) : Andr
         if (uris.isEmpty()) return
         val target = scanTarget
         scanTarget = null
-        work("Guardando páginas…") {
-            val doc = if (target != null && repo.get(target) != null) repo.addPages(target, uris)
-            else repo.createFromUris(uris).also { _openDocument.send(it.id) }
+        val straighten = settings.value.autoStraighten
+        work(if (straighten) "Enderezando y guardando páginas…" else "Guardando páginas…") {
+            val doc = if (target != null && repo.get(target) != null) repo.addPages(target, uris, straighten)
+            else repo.createFromUris(uris, straighten = straighten).also { _openDocument.send(it.id) }
             autoOcr(doc.id)
         }
     }
@@ -185,6 +186,12 @@ class AppViewModel(app: Application, private val saved: SavedStateHandle) : Andr
     }
 
     fun restoreOriginal(id: String, file: String) = work { repo.restoreOriginal(id, file) }
+
+    fun undoStraighten(id: String, file: String) = work {
+        repo.undoStraighten(id, file)
+        _messages.send("Enderezado deshecho")
+        autoOcr(id)
+    }
 
     // ------------------------------------------------------------------ OCR
 

@@ -28,6 +28,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -86,6 +87,11 @@ fun PageScreen(
             TopAppBar(
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Atrás") } },
                 title = { Text("Página ${pager.currentPage + 1} de ${doc.pages.size}") },
+                actions = {
+                    if (current.unstraightened != null) {
+                        TextButton(onClick = { vm.undoStraighten(doc.id, current.file) }) { Text("Deshacer enderezado") }
+                    }
+                },
             )
         },
         bottomBar = {

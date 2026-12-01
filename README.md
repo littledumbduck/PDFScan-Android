@@ -18,7 +18,7 @@ Requisitos: **Android 8.0 o superior** y Google Play Services (lo usan el escán
 Con el móvil conectado por USB también se puede instalar con:
 
 ```bash
-adb install -r PDFScan-v0.2.0.apk
+adb install -r PDFScan-v0.3.0.apk
 ```
 
 ## Funciones
@@ -30,6 +30,8 @@ La app tiene dos pestañas: **Escaneos** y **Herramientas PDF**.
 **Escanear**
 - Escáner de Google (ML Kit Document Scanner): detección automática de bordes, captura automática,
   recorte, filtros y limpieza de sombras, manchas y dedos. Multipágina.
+- **Enderezado automático** al escanear: si se ve el papel entero sobre un fondo más oscuro se corrige la
+  perspectiva, y las líneas de texto se dejan horizontales. Se puede deshacer en cada página o desactivar en Ajustes.
 - Importar imágenes de la galería o PDFs existentes (para editarlos, unirlos o pasarles OCR).
 - Recibir imágenes/PDFs desde "Compartir" de cualquier app.
 - Botón en **Ajustes rápidos** y **acceso directo** (mantener pulsado el icono) para escanear en un toque.
@@ -90,6 +92,8 @@ El APK queda en `app/build/outputs/apk/debug/app-debug.apk`. Para instalarlo en 
 ./gradlew installDebug
 ```
 
+Tests: `./gradlew testDebugUnitTest`
+
 > El build `release` se firma con la clave debug (es una app personal), así que
 > `./gradlew assembleRelease` genera un APK instalable directamente. Para actualizar sin desinstalar,
 > compila siempre con la misma clave (la de `~/.android/debug.keystore` de este PC).
@@ -115,6 +119,7 @@ herramientas se guardan en "Mis archivos PDF".
 
 ## Versiones
 
+- **v0.3.0** — Enderezado automático de las páginas al escanear.
 - **v0.2.0** — Herramientas PDF (unir, dividir, organizar, firmar, comprimir, proteger, numerar, marca de
   agua, a imágenes, extraer texto), visor y "Abrir con", y correcciones probadas en un móvil real.
 - **v0.1.0** — Escáner, biblioteca, edición de páginas, OCR, PDF buscable y compartir.
