@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Solo para buscar nuevas versiones en GitHub. Los documentos nunca salen del móvil. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:name=".PdfScanApp"
         android:allowBackup="true"

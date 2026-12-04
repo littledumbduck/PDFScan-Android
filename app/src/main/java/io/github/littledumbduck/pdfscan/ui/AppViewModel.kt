@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import io.github.littledumbduck.pdfscan.PdfScanApp
 import io.github.littledumbduck.pdfscan.data.AppSettings
 import io.github.littledumbduck.pdfscan.data.ScanDocument
+import io.github.littledumbduck.pdfscan.update.UpdateChecker
+import io.github.littledumbduck.pdfscan.update.UpdateInfo
 import io.github.littledumbduck.pdfscan.util.PageFilter
 import io.github.littledumbduck.pdfscan.util.ShareUtils
 import kotlinx.coroutines.Dispatchers
@@ -87,8 +89,21 @@ class AppViewModel(app: Application, private val saved: SavedStateHandle) : Andr
     /** Documentos con OCR en cola o en curso (evita encolar el mismo dos veces). */
     private val ocrQueued = mutableSetOf<String>()
 
+    /** Versión instalada, p. ej. "0.4.0". */
+    val currentVersion: String = runCatching {
+        app.packageManager.getPackageInfo(app.packageName, 0).versionName
+    }.getOrNull() ?: "0"
+
+    /** Nueva versión disponible que la UI debe ofrecer (null = nada que mostrar). */
+    private val _update = MutableStateFlow<UpdateInfo?>(null)
+    val update: StateFlow<UpdateInfo?> = _update.asStateFlow()
+
+    private val _checkingUpdate = MutableStateFlow(false)
+    val checkingUpdate: StateFlow<Boolean> = _checkingUpdate.asStateFlow()
+
     init {
         viewModelScope.launch { repo.load() }
+        if (settings.value.checkUpdates) checkForUpdates(manual = false)
         // OCR automático para cualquier documento al que le falte texto, venga de donde venga
         // (escáner, importación, "Añadir a Escaneos" desde las herramientas PDF, páginas rotadas…).
         viewModelScope.launch {
@@ -295,6 +310,40 @@ class AppViewModel(app: Application, private val saved: SavedStateHandle) : Andr
     // ------------------------------------------------------------------ ajustes
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) = settingsStore.update(transform)
+
+    // ------------------------------------------------------------------ actualizaciones
+
+    /**
+     * Consulta la última release de GitHub. En la comprobación automática no se muestra nada si falla
+     * (p. ej. sin conexión) ni si es una versión que el usuario ha omitido.
+     */
+    fun checkForUpdates(manual: Boolean) {
+        if (_checkingUpdate.value) return
+        viewModelScope.launch {
+            _checkingUpdate.value = true
+            try {
+                val latest = UpdateChecker.fetchLatest()
+                when {
+                    !UpdateChecker.isNewer(latest.version, currentVersion) ->
+                        if (manual) _messages.send("Tienes la última versión (v$currentVersion)")
+                    !manual && latest.version == settings.value.skippedVersion -> Unit
+                    else -> _update.value = latest
+                }
+            } catch (e: Exception) {
+                if (manual) _messages.send("No se pudo comprobar: ${e.message ?: e.javaClass.simpleName}")
+            } finally {
+                _checkingUpdate.value = false
+            }
+        }
+    }
+
+    fun dismissUpdate() { _update.value = null }
+
+    fun skipUpdate() {
+        val v = _update.value?.version ?: return
+        updateSettings { it.copy(skippedVersion = v) }
+        _update.value = null
+    }
 
     // ------------------------------------------------------------------ util
 

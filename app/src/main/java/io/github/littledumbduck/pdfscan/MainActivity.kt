@@ -40,6 +40,7 @@ import io.github.littledumbduck.pdfscan.tools.ToolsViewModel
 import io.github.littledumbduck.pdfscan.ui.AppViewModel
 import io.github.littledumbduck.pdfscan.ui.BusyOverlay
 import io.github.littledumbduck.pdfscan.ui.TextInputDialog
+import io.github.littledumbduck.pdfscan.ui.UpdateDialog
 import io.github.littledumbduck.pdfscan.ui.screens.DocumentScreen
 import io.github.littledumbduck.pdfscan.ui.screens.LibraryScreen
 import io.github.littledumbduck.pdfscan.ui.screens.PageScreen
@@ -180,6 +181,7 @@ class MainActivity : ComponentActivity() {
         val toolBusy by tvm.busy.collectAsStateWithLifecycle()
         val passwordRequest by tvm.passwordRequest.collectAsStateWithLifecycle()
         val scans by vm.allDocuments.collectAsStateWithLifecycle()
+        val update by vm.update.collectAsStateWithLifecycle()
         val stack: SnapshotStateList<String> = rememberSaveable(
             saver = listSaver(save = { it.toList() }, restore = { it.toMutableStateList() }),
         ) { mutableStateListOf(ROUTE_LIBRARY) }
@@ -246,7 +248,7 @@ class MainActivity : ComponentActivity() {
                 PageScreen(vm, docId, index.toInt(), snackbar, onBack = ::pop)
             }
             "text" -> TextScreen(vm, arg, snackbar, onBack = ::pop)
-            "settings" -> SettingsScreen(vm, onBack = ::pop)
+            "settings" -> SettingsScreen(vm, snackbar, onBack = ::pop)
 
             ROUTE_TOOLS -> ToolsHomeScreen(
                 tvm = tvm,
@@ -323,6 +325,10 @@ class MainActivity : ComponentActivity() {
                 onDismiss = tvm::cancelPassword,
                 onConfirm = tvm::submitPassword,
             ) }
+        }
+
+        update?.let { info ->
+            UpdateDialog(info, vm.currentVersion, onDismiss = vm::dismissUpdate, onSkip = vm::skipUpdate)
         }
 
         (busy ?: toolBusy)?.let { BusyOverlay(it) }

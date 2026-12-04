@@ -29,6 +29,10 @@ data class AppSettings(
     val searchablePdf: Boolean = true,
     /** Margen blanco alrededor de la imagen en tamaños A4/Carta. */
     val margins: Boolean = false,
+    /** Buscar nuevas versiones en GitHub al abrir la app. */
+    val checkUpdates: Boolean = true,
+    /** Versión que el usuario ha decidido omitir (no se vuelve a avisar de ella). */
+    val skippedVersion: String? = null,
 )
 
 class SettingsStore(context: Context) {
@@ -46,6 +50,8 @@ class SettingsStore(context: Context) {
             autoOcr = prefs.getBoolean("autoOcr", d.autoOcr),
             searchablePdf = prefs.getBoolean("searchablePdf", d.searchablePdf),
             margins = prefs.getBoolean("margins", d.margins),
+            checkUpdates = prefs.getBoolean("checkUpdates", d.checkUpdates),
+            skippedVersion = prefs.getString("skippedVersion", d.skippedVersion),
         )
     }
 
@@ -58,6 +64,8 @@ class SettingsStore(context: Context) {
             .putBoolean("autoOcr", s.autoOcr)
             .putBoolean("searchablePdf", s.searchablePdf)
             .putBoolean("margins", s.margins)
+            .putBoolean("checkUpdates", s.checkUpdates)
+            .putString("skippedVersion", s.skippedVersion)
             .apply()
         _settings.value = s
     }

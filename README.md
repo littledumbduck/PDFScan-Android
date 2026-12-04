@@ -2,6 +2,7 @@
 
 Escáner de documentos y navaja suiza de PDF para uso personal: rápido, **sin anuncios, sin marcas de agua,
 sin cuentas y sin límites**, con todo el procesado en el propio móvil (nada se sube a ningún servidor).
+La única conexión a Internet es para consultar si hay una versión nueva en GitHub (se puede desactivar).
 
 La investigación de apps de referencia (CamScanner, Adobe Scan, Genius Scan, vFlat, Microsoft Lens,
 iLovePDF, Smallpdf, Xodo, PDFgear…) y la hoja de ruta están en
@@ -13,12 +14,16 @@ iLovePDF, Smallpdf, Xodo, PDFgear…) y la hoja de ruta están en
    [Releases](https://github.com/littledumbduck/PDFScan-Android/releases/latest).
 2. Ábrelo en el móvil y permite instalar apps desde esa fuente cuando Android lo pida.
 
+A partir de v0.4.0 la app avisa al abrirse cuando hay una versión nueva en Releases: pulsa **Descargar**,
+abre el APK y se actualiza conservando tus documentos. También se puede comprobar a mano en
+**Ajustes → Actualizaciones**, o desactivar el aviso.
+
 Requisitos: **Android 8.0 o superior** y Google Play Services (lo usan el escáner y el OCR).
 
 Con el móvil conectado por USB también se puede instalar con:
 
 ```bash
-adb install -r PDFScan-v0.3.0.apk
+adb install -r PDFScan-v0.4.0.apk
 ```
 
 ## Funciones
@@ -119,6 +124,7 @@ herramientas se guardan en "Mis archivos PDF".
 
 ## Versiones
 
+- **v0.4.0** — Aviso de nuevas versiones publicadas en GitHub y comprobación manual en Ajustes.
 - **v0.3.0** — Enderezado automático de las páginas al escanear.
 - **v0.2.0** — Herramientas PDF (unir, dividir, organizar, firmar, comprimir, proteger, numerar, marca de
   agua, a imágenes, extraer texto), visor y "Abrir con", y correcciones probadas en un móvil real.
